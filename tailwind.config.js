@@ -4,6 +4,9 @@ export default {
   darkMode: 'class', // Enable class-based dark mode
   theme: {
     extend: {
+      width: {
+        'fill-available': '-webkit-fill-available',
+      },
       colors: {
         primary: '#d99e4c',
         secondary: '#331e00a4',
