@@ -4,6 +4,7 @@ import { auctionsData } from '../data/auctionsData';
 import AuctionModal from '../components/modals/AuctionModal';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { Auction } from '../types'; // Import the Auction type
+import CustomSelect from '../components/ui/CustomSelect';
 
 const formatCurrency = (value: number | null) => {
     if (value === null) return 'N/A';
@@ -86,22 +87,26 @@ const Auctions: React.FC = () => {
               placeholder="البحث في المزادات..."
             />
           </div>
-          <select
+          <CustomSelect
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="block w-full border-secondary/50 dark:border-dark-secondary/50 pr-[10px] py-[5px] rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
-          >
-            <option value="all">جميع الحالات</option>
-            <option value="active">جاري الآن</option>
-            <option value="upcoming">قريباً</option>
-            <option value="ended">انتهى</option>
-          </select>
-          <select className="block w-full border-secondary/50 pr-[10px] py-[5px] dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary">
-            <option value="all">جميع الفئات</option>
-            <option value="electronics">إلكترونيات</option>
-            <option value="cars">سيارات</option>
-            <option value="jewelry">مجوهرات</option>
-          </select>
+            onChange={(val) => setStatusFilter(val)}
+            options={[
+              { value: 'all', label: 'جميع الحالات' },
+              { value: 'active', label: 'جاري الآن' },
+              { value: 'upcoming', label: 'قريباً' },
+              { value: 'ended', label: 'انتهى' },
+            ]}
+          />
+          <CustomSelect
+            value={'all'}
+            onChange={() => {}}
+            options={[
+              { value: 'all', label: 'جميع الفئات' },
+              { value: 'electronics', label: 'إلكترونيات' },
+              { value: 'cars', label: 'سيارات' },
+              { value: 'jewelry', label: 'مجوهرات' },
+            ]}
+          />
         </div>
       </div>
 

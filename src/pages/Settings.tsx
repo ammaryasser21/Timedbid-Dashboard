@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Save, Globe, DollarSign, Clock, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CustomSelect from '../components/ui/CustomSelect';
 
 const Settings: React.FC = () => {
   const [settings, setSettings] = useState({
@@ -45,19 +46,24 @@ const Settings: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">اسم الموقع</label>
-              <input type="text" value={settings.siteName} onChange={(e) => handleInputChange('siteName', e.target.value)} className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <input type="text" value={settings.siteName} onChange={(e) => handleInputChange('siteName', e.target.value)} className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">وصف الموقع</label>
-              <textarea value={settings.siteDescription} onChange={(e) => handleInputChange('siteDescription', e.target.value)} rows={3}  className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <textarea value={settings.siteDescription} onChange={(e) => handleInputChange('siteDescription', e.target.value)} rows={3}  className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">المنطقة الزمنية</label>
-              <select value={settings.timezone} onChange={(e) => handleInputChange('timezone', e.target.value)}  className="input-field  border-secondary/50 pr-[10px] py-[5px] dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary">
-                <option value="Asia/Riyadh">الرياض (GMT+3)</option>
-                <option value="Asia/Dubai">دبي (GMT+4)</option>
-                <option value="Asia/Kuwait">الكويت (GMT+3)</option>
-              </select>
+              <CustomSelect
+                value={settings.timezone}
+                onChange={(val) => handleInputChange('timezone', val)}
+                options={[
+                  { value: 'Asia/Riyadh', label: 'الرياض (GMT+3)' },
+                  { value: 'Asia/Dubai', label: 'دبي (GMT+4)' },
+                  { value: 'Asia/Kuwait', label: 'الكويت (GMT+3)' },
+                ]}
+                className="input-field"
+              />
             </div>
           </div>
         </div>
@@ -71,15 +77,15 @@ const Settings: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">مدة المزاد الافتراضية (بالأيام)</label>
-              <input type="number" value={settings.defaultAuctionDuration} onChange={(e) => handleInputChange('defaultAuctionDuration', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <input type="number" value={settings.defaultAuctionDuration} onChange={(e) => handleInputChange('defaultAuctionDuration', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">الحد الأدنى لزيادة المزايدة (ر.س)</label>
-              <input type="number" value={settings.minimumBidIncrement} onChange={(e) => handleInputChange('minimumBidIncrement', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <input type="number" value={settings.minimumBidIncrement} onChange={(e) => handleInputChange('minimumBidIncrement', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">نسبة العمولة (%)</label>
-              <input type="number" value={settings.commissionRate} onChange={(e) => handleInputChange('commissionRate', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <input type="number" value={settings.commissionRate} onChange={(e) => handleInputChange('commissionRate', parseInt(e.target.value))}  className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
             </div>
           </div>
         </div>
@@ -95,11 +101,16 @@ const Settings: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">العملة الافتراضية</label>
-                  <select value={settings.currency} onChange={(e) => handleInputChange('currency', e.target.value)}  className="input-field pr-[10px] py-[5px]  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary">
-                    <option value="SAR">ريال سعودي (ر.س)</option>
-                    <option value="AED">درهم إماراتي (د.إ)</option>
-                    <option value="KWD">دينار كويتي (د.ك)</option>
-                  </select>
+                  <CustomSelect
+                    value={settings.currency}
+                    onChange={(val) => handleInputChange('currency', val)}
+                    options={[
+                      { value: 'SAR', label: 'ريال سعودي (ر.س)' },
+                      { value: 'AED', label: 'درهم إماراتي (د.إ)' },
+                      { value: 'KWD', label: 'دينار كويتي (د.ك)' },
+                    ]}
+                    className="input-field"
+                  />
                 </div>
               </div>
             </div>

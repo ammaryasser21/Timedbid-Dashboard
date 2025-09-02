@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CustomSelect from '../ui/CustomSelect';
 
 interface AuctionModalProps {
   isOpen: boolean;
@@ -94,7 +95,7 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                   required
                   value={formData.title}
                   onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  className="mt-1 block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
+                  className="mt-1 py-[5px] pr-[10px] block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
                 />
               </div>
 
@@ -107,7 +108,7 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                   value={formData.description}
                   onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   rows={3}
-                  className="mt-1 block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
+                  className="mt-1 py-[5px] pr-[10px] block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
                 />
               </div>
 
@@ -116,16 +117,17 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                   <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary  mb-1">
                     الفئة
                   </label>
-                  <select
+                  <CustomSelect
                     value={formData.category}
-                    onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                    className="mt-1 block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
-                  >
-                    <option value="electronics">إلكترونيات</option>
-                    <option value="cars">سيارات</option>
-                    <option value="jewelry">مجوهرات</option>
-                    <option value="art">فنون</option>
-                  </select>
+                    onChange={(val) => setFormData(prev => ({ ...prev, category: val }))}
+                    options={[
+                      { value: 'electronics', label: 'إلكترونيات' },
+                      { value: 'cars', label: 'سيارات' },
+                      { value: 'jewelry', label: 'مجوهرات' },
+                      { value: 'art', label: 'فنون' },
+                    ]}
+                    className="mt-1 block w-full"
+                  />
                 </div>
 
                 <div>
@@ -137,7 +139,7 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                     required
                     value={formData.startPrice}
                     onChange={(e) => setFormData(prev => ({ ...prev, startPrice: parseInt(e.target.value) }))}
-                    className="mt-1 block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
+                    className="mt-1 py-[5px] pr-[10px] block w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
                   />
                 </div>
               </div>

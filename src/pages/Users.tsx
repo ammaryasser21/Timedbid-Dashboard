@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search, UserPlus, Edit, Trash2, ShieldCheck, UserCheck, Briefcase, Users } from 'lucide-react';
+import CustomSelect from '../components/ui/CustomSelect';
 
 // Mock data - replace with your actual data import
 const usersData = [
@@ -187,16 +188,16 @@ const UsersPage = () => {
                 placeholder="البحث بالاسم أو البريد الإلكتروني..."
               />
             </div>
-            <select 
-              value={roleFilter} 
-              onChange={(e) => setRoleFilter(e.target.value)}  
-              className="block w-full border-secondary/50 dark:border-dark-secondary/50 pr-[10px] py-[5px] rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text focus:ring-primary focus:border-primary"
-            >
-              <option value="all">جميع الأدوار</option>
-              <option value="admin">مدير</option>
-              <option value="bidder">مشارك</option>
-              <option value="seller">بائع</option>
-            </select>
+            <CustomSelect 
+              value={roleFilter}
+              onChange={(val) => setRoleFilter(val)}  
+              options={[
+                { value: 'all', label: 'جميع الأدوار' },
+                { value: 'admin', label: 'مدير' },
+                { value: 'bidder', label: 'مشارك' },
+                { value: 'seller', label: 'بائع' },
+              ]}
+            />
           </div>
         </div>
 

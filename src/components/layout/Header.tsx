@@ -10,7 +10,7 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
   const { isDark, toggleTheme } = useTheme();
 
   return (
-    <header className="bg-real-background dark:bg-dark-real-background shadow-sm border-b border-foreground dark:border-dark-foreground w-[fill-available] fixed z-[100]">
+    <header className="bg-real-background dark:bg-dark-real-background shadow-sm border-b border-foreground dark:border-dark-foreground w-[fill-available] fixed z-[50]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between items-center">
           <button
