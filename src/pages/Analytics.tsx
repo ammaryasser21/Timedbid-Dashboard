@@ -41,6 +41,22 @@ const Analytics: React.FC = () => {
     return null;
   };
 
+  const PieTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const item = payload[0];
+      const name = item?.name ?? '';
+      const value = typeof item?.value === 'number' ? formatNumber(item.value) : item?.value;
+      const percent = item?.percent ? `${Math.round(item.percent * 100)}%` : undefined;
+      return (
+        <div className="p-3 bg-real-background dark:bg-dark-real-background border border-foreground dark:border-dark-foreground rounded-lg shadow-lg">
+          <p className="font-bold text-text dark:text-dark-text mb-1">{name}</p>
+          <p className="text-primary">القيمة: {value}{percent ? ` — ${percent}` : ''}</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -101,7 +117,7 @@ const Analytics: React.FC = () => {
                   <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value, name) => [`${value}%`, name]} />
+              <Tooltip content={<PieTooltip />} />
               <Legend iconSize={10} wrapperStyle={{ fontSize: '14px' }} />
             </PieChart>
           </ResponsiveContainer>

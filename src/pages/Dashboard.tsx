@@ -37,6 +37,21 @@ const Dashboard: React.FC = () => {
     return null;
   };
 
+  const PieTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const item = payload[0];
+      const name = item?.name ?? '';
+      const value = typeof item?.value === 'number' ? formatNumber(item.value) : item?.value;
+      return (
+        <div className="p-2 bg-real-background dark:bg-dark-real-background border border-foreground dark:border-dark-foreground rounded-md shadow-lg">
+          <p className="label font-bold text-text dark:text-dark-text">{name}</p>
+          <p className="intro text-primary">القيمة: {value}</p>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -94,8 +109,8 @@ const Dashboard: React.FC = () => {
                   <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value) => formatNumber(value as number)} />
-              <Legend iconSize={10} wrapperStyle={{ fontSize: '14px', color: 'var(--text-color)' }} />
+              <Tooltip content={<PieTooltip />} />
+              <Legend iconSize={10} wrapperStyle={{ fontSize: '14px', color: 'var(--primary-color)' }} />
             </PieChart>
           </ResponsiveContainer>
         </div>

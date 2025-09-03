@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { Toaster } from 'react-hot-toast';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import Dashboard from './pages/Dashboard';
@@ -8,10 +7,14 @@ import Auctions from './pages/Auctions';
 import UsersPage from './pages/Users';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
+import Blog from './pages/Blog';
+import Orders from './pages/Orders';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import { ThemeProvider } from './contexts/ThemeContext';
+import CustomToaster from './components/ui/CustomToaster';
 import './styles/global.css';
+import NotFound from './pages/NotFound';
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -37,7 +40,7 @@ const AppContent: React.FC<{ sidebarOpen: boolean; setSidebarOpen: (open: boolea
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
         </Routes>
-        <Toaster position="top-left" />
+        <CustomToaster />
       </div>
     );
   }
@@ -57,14 +60,17 @@ const AppContent: React.FC<{ sidebarOpen: boolean; setSidebarOpen: (open: boolea
               <Route path="/users" element={<UsersPage />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/blogs" element={<Blog />} />
+              <Route path="/orders" element={<Orders />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </div>
         </main>
       </div>
 
-      <Toaster position="top-left" />
+      <CustomToaster />
     </div>
   );
 };

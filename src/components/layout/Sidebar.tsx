@@ -7,7 +7,9 @@ import {
   Users, 
   BarChart3, 
   Settings, 
-  X 
+  X, 
+  Book,
+  ShoppingCart
 } from 'lucide-react';
 import { LogOut } from 'lucide-react';
 
@@ -21,6 +23,9 @@ const navigation = [
   { name: 'المزادات', href: '/auctions', icon: Gavel },
   { name: 'المستخدمون', href: '/users', icon: Users },
   { name: 'التحليلات', href: '/analytics', icon: BarChart3 },
+
+  { name:'المدونات', href: '/blogs', icon: Book },
+  { name:'الطلبات', href: '/orders', icon: ShoppingCart },  
   { name: 'الإعدادات', href: '/settings', icon: Settings },
 ];
 

@@ -101,5 +101,62 @@ export const auctionsData = [
       { name: 'ريم العنزي', amount: 6200, isHighest: false },
       { name: 'منال الحربي', amount: 5800, isHighest: false },
     ]
+  },
+  {
+    id: 6,
+    title: 'لوحة فنية أصلية للفنان أحمد الشامي',
+    description: 'لوحة فنية أصلية من مجموعة خاصة، توقيع الفنان',
+    category: 'art',
+    status: 'upcoming',
+    startPrice: 15000,
+    currentPrice: null,
+    endDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString(),
+    gregorianStartDate: '25/01/2025',
+    hijriStartDate: '25/07/1446',
+    images: [
+      'https://images.pexels.com/photos/1266808/pexels-photo-1266808.jpeg?auto=compress&cs=tinysrgb&w=300'
+    ],
+    showCountdown: false,
+    bidders: []
+  },
+  {
+    id: 7,
+    title: 'كاميرا كانون EOS R5',
+    description: 'كاميرا احترافية مع عدسات 24-70mm، حالة ممتازة',
+    category: 'electronics',
+    status: 'active',
+    startPrice: 8000,
+    currentPrice: 9200,
+    endDate: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000).toISOString(),
+    gregorianStartDate: '16/01/2025',
+    hijriStartDate: '16/07/1446',
+    images: [
+      'https://images.pexels.com/photos/51383/photo-camera-subject-photographer-51383.jpeg?auto=compress&cs=tinysrgb&w=300'
+    ],
+    showCountdown: true,
+    bidders: [
+      { name: 'محمد المصور', amount: 9200, isHighest: true },
+      { name: 'سارة الفنانة', amount: 8800, isHighest: false },
+    ]
+  },
+  {
+    id: 8,
+    title: 'مجموعة كتب نادرة',
+    description: 'مجموعة من الكتب النادرة والتاريخية',
+    category: 'other',
+    status: 'ended',
+    startPrice: 2000,
+    currentPrice: 3200,
+    endDate: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    gregorianStartDate: '10/01/2025',
+    hijriStartDate: '10/07/1446',
+    images: [
+      'https://images.pexels.com/photos/159711/books-bookstore-book-reading-159711.jpeg?auto=compress&cs=tinysrgb&w=300'
+    ],
+    showCountdown: false,
+    bidders: [
+      { name: 'أحمد القارئ', amount: 3200, isHighest: true },
+      { name: 'فاطمة الباحثة', amount: 2800, isHighest: false },
+    ]
   }
 ];

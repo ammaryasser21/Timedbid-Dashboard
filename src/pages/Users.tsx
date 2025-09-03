@@ -1,6 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { Search, UserPlus, Edit, Trash2, ShieldCheck, UserCheck, Briefcase, Users } from 'lucide-react';
 import CustomSelect from '../components/ui/CustomSelect';
+import ConfirmModal from '../components/ui/ConfirmModal';
+import toast from 'react-hot-toast';
+import { TableCard, TableContainer, Table, THead, TBody, TR, TH, TD, EmptyState } from '../components/ui/Table';
+import DensityToggle from '../components/ui/DensityToggle';
 
 // Mock data - replace with your actual data import
 const usersData = [
@@ -59,27 +63,114 @@ const formatNumber = (value: number | bigint) => {
   }
 };
 
+type SortKey = 'name' | 'email' | 'role' | 'status' | 'registrationDate' | 'lastActivity';
+
+type SortState = { key: SortKey; dir: 'asc' | 'desc' } | null;
+
 const UsersPage = () => {
+  const [users, setUsers] = useState(usersData);
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
+  const [compact, setCompact] = useState(false);
+  const [sort, setSort] = useState<SortState>(null);
+
+  // add/edit modal state
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [editingUserId, setEditingUserId] = useState<number | null>(null);
+  const [userForm, setUserForm] = useState({
+    name: '',
+    email: '',
+    role: 'bidder',
+    status: 'active',
+  });
+
+  // delete confirm modal state
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
 
   // Memoize the filtering logic to prevent re-calculation on every render
   const filteredUsers = useMemo(() => {
-    if (!usersData) return [];
-    
-    return usersData.filter(user => {
+    if (!users) return [];
+    const base = users.filter(user => {
       if (!user) return false;
-      
       const lowerCaseSearch = searchTerm.toLowerCase();
-      const matchesSearch = user.name?.toLowerCase().includes(lowerCaseSearch) ||
-                           user.email?.toLowerCase().includes(lowerCaseSearch);
+      const matchesSearch = user.name?.toLowerCase().includes(lowerCaseSearch) || user.email?.toLowerCase().includes(lowerCaseSearch);
       const matchesRole = roleFilter === 'all' || user.role === roleFilter;
       return matchesSearch && matchesRole;
     });
-  }, [searchTerm, roleFilter]);
 
-  const handleDeleteUser = (id: number) => {
-    console.log('Delete user:', id);
+    if (!sort) return base;
+    const { key, dir } = sort;
+    const mul = dir === 'asc' ? 1 : -1;
+    return [...base].sort((a, b) => {
+      if (key === 'registrationDate' || key === 'lastActivity') {
+        return mul * (new Date(a[key]).getTime() - new Date(b[key]).getTime());
+      }
+      // @ts-ignore
+      return mul * String(a[key] ?? '').localeCompare(String(b[key] ?? ''), 'ar');
+    });
+  }, [users, searchTerm, roleFilter, sort]);
+
+  const toggleSort = (key: SortKey) => {
+    setSort(prev => {
+      if (!prev || prev.key !== key) return { key, dir: 'asc' };
+      if (prev.dir === 'asc') return { key, dir: 'desc' };
+      return null;
+    });
+  };
+
+  const openAddUser = () => {
+    setEditingUserId(null);
+    setUserForm({ name: '', email: '', role: 'bidder', status: 'active' });
+    setShowUserModal(true);
+  };
+
+  const openEditUser = (id: number) => {
+    const u = users.find(x => x.id === id);
+    if (!u) return;
+    setEditingUserId(id);
+    setUserForm({ name: u.name, email: u.email, role: u.role as any, status: u.status as any });
+    setShowUserModal(true);
+  };
+
+  const handleSaveUser = () => {
+    if (!userForm.name || !userForm.email) {
+      toast.error('يرجى إدخال الاسم والبريد الإلكتروني');
+      return;
+    }
+    // rudimentary email check
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userForm.email)) {
+      toast.error('صيغة البريد الإلكتروني غير صحيحة');
+      return;
+    }
+
+    if (editingUserId) {
+      setUsers(prev => prev.map(u => u.id === editingUserId ? { ...u, ...userForm } : u));
+      toast.success('تم تحديث المستخدم بنجاح');
+    } else {
+      const newUser = {
+        id: Date.now(),
+        ...userForm,
+        registrationDate: new Date().toISOString().slice(0,10),
+        lastActivity: new Date().toISOString().slice(0,10),
+      } as any;
+      setUsers(prev => [newUser, ...prev]);
+      toast.success('تم إضافة المستخدم بنجاح');
+    }
+    setShowUserModal(false);
+  };
+
+  const askDeleteUser = (id: number) => {
+    setPendingDeleteId(id);
+    setConfirmOpen(true);
+  };
+
+  const confirmDeleteUser = () => {
+    if (pendingDeleteId == null) return;
+    setUsers(prev => prev.filter(u => u.id !== pendingDeleteId));
+    toast.success('تم حذف المستخدم بنجاح');
+    setPendingDeleteId(null);
+    setConfirmOpen(false);
   };
 
   const getRoleBadge = (role: string) => {
@@ -105,25 +196,25 @@ const UsersPage = () => {
   const statCards = [
     { 
       title: 'إجمالي المستخدمين', 
-      value: usersData?.length || 0, 
+      value: users?.length || 0, 
       icon: Users, 
       color: 'text-primary' 
     },
     { 
       title: 'المستخدمين النشطين', 
-      value: usersData?.filter(u => u.status === 'active').length || 0, 
+      value: users?.filter(u => u.status === 'active').length || 0, 
       icon: UserCheck, 
       color: 'text-primary' 
     },
     { 
       title: 'البائعين', 
-      value: usersData?.filter(u => u.role === 'seller').length || 0, 
+      value: users?.filter(u => u.role === 'seller').length || 0, 
       icon: Briefcase, 
       color: 'text-primary' 
     },
     { 
       title: 'المدراء', 
-      value: usersData?.filter(u => u.role === 'admin').length || 0, 
+      value: users?.filter(u => u.role === 'admin').length || 0, 
       icon: ShieldCheck, 
       color: 'text-primary' 
     },
@@ -145,8 +236,9 @@ const UsersPage = () => {
             <h1 className="text-2xl font-bold text-text dark:text-dark-text">إدارة المستخدمين</h1>
             <p className="mt-1 text-sm text-text-secondary dark:text-dark-text-secondary">إدارة حسابات المستخدمين والصلاحيات</p>
           </div>
-          <div className="mt-4 sm:mt-0">
-            <button className="inline-flex items-center gap-2 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+          <div className="mt-4 sm:mt-0 flex items-center gap-3">
+           
+            <button onClick={openAddUser} className="inline-flex items-center gap-2 px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
               <UserPlus className="w-4 h-4" />
               <span>مستخدم جديد</span>
             </button>
@@ -175,51 +267,39 @@ const UsersPage = () => {
 
         {/* Filters */}
         <div className="bg-real-background dark:bg-dark-real-background shadow-sm rounded-lg border border-foreground dark:border-dark-foreground p-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="relative">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div className="relative md:col-span-2">
               <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
                 <Search className="h-5 w-5 text-text-secondary dark:text-dark-text-secondary" />
               </div>
-              <input 
-                type="text" 
-                value={searchTerm} 
-                onChange={(e) => setSearchTerm(e.target.value)} 
-                className="block w-full pr-10 py-[5px] pr-[35px] border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary"
-                placeholder="البحث بالاسم أو البريد الإلكتروني..."
-              />
+              <input type="text" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="block w-full pr-10 py-[5px] pr-[35px] border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary" placeholder="البحث بالاسم أو البريد الإلكتروني..." />
             </div>
-            <CustomSelect 
-              value={roleFilter}
-              onChange={(val) => setRoleFilter(val)}  
-              options={[
-                { value: 'all', label: 'جميع الأدوار' },
-                { value: 'admin', label: 'مدير' },
-                { value: 'bidder', label: 'مشارك' },
-                { value: 'seller', label: 'بائع' },
-              ]}
-            />
+            <div className="flex items-center justify-between gap-3">
+              <CustomSelect value={roleFilter} onChange={(val) => setRoleFilter(val)} options={[{ value: 'all', label: 'جميع الأدوار' }, { value: 'admin', label: 'مدير' }, { value: 'bidder', label: 'مشارك' }, { value: 'seller', label: 'بائع' }]} />
+              <DensityToggle compact={compact} onChange={setCompact} className="hidden md:inline-flex" />
+            </div>
           </div>
         </div>
 
         {/* Users Table */}
-        <div className="bg-real-background dark:bg-dark-real-background shadow-sm rounded-lg border border-foreground dark:border-dark-foreground overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-foreground dark:divide-dark-foreground">
-              <thead className="bg-background dark:bg-dark-background">
-                <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">المستخدم</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">الدور</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">الحالة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">تاريخ التسجيل</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">آخر نشاط</th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-text-secondary dark:text-dark-text-secondary uppercase tracking-wider">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-foreground dark:divide-dark-foreground">
+        <TableCard>
+          <TableContainer>
+            <Table compact={compact}>
+              <THead>
+                <TR>
+                  <TH sortable sortDirection={sort?.key === 'name' ? sort.dir : null} onSort={() => toggleSort('name')}>المستخدم</TH>
+                  <TH sortable sortDirection={sort?.key === 'role' ? sort.dir : null} onSort={() => toggleSort('role')}>الدور</TH>
+                  <TH sortable sortDirection={sort?.key === 'status' ? sort.dir : null} onSort={() => toggleSort('status')}>الحالة</TH>
+                  <TH sortable sortDirection={sort?.key === 'registrationDate' ? sort.dir : null} onSort={() => toggleSort('registrationDate')}>تاريخ التسجيل</TH>
+                  <TH sortable sortDirection={sort?.key === 'lastActivity' ? sort.dir : null} onSort={() => toggleSort('lastActivity')}>آخر نشاط</TH>
+                  <TH className="text-center">الإجراءات</TH>
+                </TR>
+              </THead>
+              <TBody>
                 {filteredUsers && filteredUsers.length > 0 ? (
                   filteredUsers.map((user) => (
-                    <tr key={user.id} className="hover:bg-foreground dark:hover:bg-dark-foreground/50 transition-colors">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                    <TR key={user.id} >
+                      <TD>
                         <div className="flex items-center">
                           <div className="flex-shrink-0 h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
                             <span className="text-sm font-bold text-primary">{user.name?.charAt(0) || '?'}</span>
@@ -229,41 +309,115 @@ const UsersPage = () => {
                             <div className="text-xs text-text-secondary dark:text-dark-text-secondary">{user.email || 'غير محدد'}</div>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">{getRoleBadge(user.role)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap">{getStatusBadge(user.status)}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-text-secondary dark:text-dark-text-secondary">
-                        {formatDate(user.registrationDate)?.toString()}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-text-secondary dark:text-dark-text-secondary">
-                        {formatDate(user.lastActivity)?.toString()}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-center">
+                      </TD>
+                      <TD>{getRoleBadge(user.role)}</TD>
+                      <TD>{getStatusBadge(user.status)}</TD>
+                      <TD className="text-text-secondary dark:text-dark-text-secondary text-sm">{formatDate(user.registrationDate)?.toString()}</TD>
+                      <TD className="text-text-secondary dark:text-dark-text-secondary text-sm">{formatDate(user.lastActivity)?.toString()}</TD>
+                      <TD className="text-center">
                         <div className="flex justify-center items-center gap-2">
-                          <button className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-primary transition-colors">
+                          <button onClick={() => openEditUser(user.id)} className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-primary transition-colors hover:bg-primary/10 rounded-md" title="تعديل المستخدم">
                             <Edit className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => handleDeleteUser(user.id)} 
-                            className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-red-500 transition-colors"
+                            onClick={() => askDeleteUser(user.id)} 
+                            className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-red-500 transition-colors hover:bg-red-500/10 rounded-md"
+                            title="حذف المستخدم"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
-                      </td>
-                    </tr>
+                      </TD>
+                    </TR>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-8 text-center text-text-secondary dark:text-dark-text-secondary">
-                      لا توجد نتائج مطابقة للبحث
-                    </td>
-                  </tr>
+                  <TR>
+                    <TD colSpan={6} className="!px-0">
+                      <EmptyState title="لا توجد نتائج" subtitle="حاول تغيير البحث أو إضافة مستخدم جديد" actionLabel="إضافة مستخدم" onAction={openAddUser} />
+                    </TD>
+                  </TR>
                 )}
-              </tbody>
-            </table>
+              </TBody>
+            </Table>
+          </TableContainer>
+        </TableCard>
+
+        {/* Add/Edit User Modal */}
+        {showUserModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-real-background dark:bg-dark-real-background rounded-lg shadow-xl border border-foreground dark:border-dark-foreground p-6 w-full max-w-md mx-4">
+              <h3 className="text-lg font-medium text-text dark:text-dark-text mb-4">
+                {editingUserId ? 'تعديل المستخدم' : 'إضافة مستخدم جديد'}
+              </h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">الاسم</label>
+                  <input
+                    type="text"
+                    value={userForm.name}
+                    onChange={(e) => setUserForm(prev => ({ ...prev, name: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="اسم المستخدم"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">البريد الإلكتروني</label>
+                  <input
+                    type="email"
+                    value={userForm.email}
+                    onChange={(e) => setUserForm(prev => ({ ...prev, email: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="example@mail.com"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">الدور</label>
+                    <CustomSelect
+                      value={userForm.role}
+                      onChange={(val) => setUserForm(prev => ({ ...prev, role: val }))}
+                      options={[
+                        { value: 'admin', label: 'مدير' },
+                        { value: 'seller', label: 'بائع' },
+                        { value: 'bidder', label: 'مشارك' },
+                      ]}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">الحالة</label>
+                    <CustomSelect
+                      value={userForm.status}
+                      onChange={(val) => setUserForm(prev => ({ ...prev, status: val }))}
+                      options={[
+                        { value: 'active', label: 'نشط' },
+                        { value: 'inactive', label: 'غير نشط' },
+                      ]}
+                      className="input-field"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button onClick={() => setShowUserModal(false)} className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text">إلغاء</button>
+                <button onClick={handleSaveUser} className="px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                  {editingUserId ? 'تحديث' : 'إضافة'}
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Confirm Delete Modal */}
+        <ConfirmModal
+          isOpen={confirmOpen}
+          title="تأكيد الحذف"
+          message={<span>هل أنت متأكد من حذف المستخدم رقم <span className="font-semibold">{pendingDeleteId}</span>؟</span>}
+          confirmText="حذف"
+          cancelText="إلغاء"
+          onConfirm={confirmDeleteUser}
+          onCancel={() => { setConfirmOpen(false); setPendingDeleteId(null); }}
+        />
     </div>
   );
 };
