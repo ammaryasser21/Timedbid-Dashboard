@@ -131,7 +131,7 @@ const Analytics: React.FC = () => {
             <CartesianGrid strokeDasharray="3 3" stroke="var(--foreground-color)" />
             <XAxis dataKey="month" tick={{ fontSize: 12, fill: 'var(--secondary-text-color)' }} stroke="var(--foreground-color)" />
             <YAxis tick={{ fontSize: 12, fill: 'var(--secondary-text-color)' }} stroke="var(--foreground-color)" />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'var(--foreground-color)' , color: 'var(--primary-color)' }} />
             <Legend wrapperStyle={{ fontSize: '14px' }} />
             <Line type="monotone" dataKey="users" name="إجمالي المستخدمين" stroke="#d99e4c" strokeWidth={2} activeDot={{ r: 6 }} />
             <Line type="monotone" dataKey="activeUsers" name="المستخدمون النشطون" stroke="#78350f" strokeWidth={2} activeDot={{ r: 6 }} />

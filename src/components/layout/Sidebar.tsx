@@ -22,7 +22,7 @@ const navigation = [
   { name: 'الرئيسية', href: '/dashboard', icon: Home },
   { name: 'المزادات', href: '/auctions', icon: Gavel },
   { name: 'المستخدمون', href: '/users', icon: Users },
-  { name: 'التحليلات', href: '/analytics', icon: BarChart3 },
+  // { name: 'التحليلات', href: '/analytics', icon: BarChart3 },
 
   { name:'المدونات', href: '/blogs', icon: Book },
   { name:'الطلبات', href: '/orders', icon: ShoppingCart },  
@@ -46,7 +46,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         fixed top-0 right-0 z-50 h-full w-64 bg-real-background dark:bg-dark-real-background shadow-xl
         transform transition-transform duration-300 ease-in-out lg:translate-x-0
         ${isOpen ? 'translate-x-0' : 'translate-x-full'}
-         lg:inset-auto lg:shadow-none
+         lg:inset-auto lg:shadow-none pt-[50px] lg:pt-0 
       `}>
         <div className="flex items-center justify-between p-6 border-b border-foreground dark:border-dark-foreground">
           <div className="flex items-center space-x-3 space-x-reverse">
