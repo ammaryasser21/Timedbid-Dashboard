@@ -5,7 +5,6 @@ import Header from './components/layout/Header';
 import Dashboard from './pages/Dashboard';
 import Auctions from './pages/Auctions';
 import UsersPage from './pages/Users';
-import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import Blog from './pages/Blog';
 import Orders from './pages/Orders';
@@ -58,7 +57,6 @@ const AppContent: React.FC<{ sidebarOpen: boolean; setSidebarOpen: (open: boolea
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/auctions" element={<Auctions />} />
               <Route path="/users" element={<UsersPage />} />
-              <Route path="/analytics" element={<Analytics />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/blogs" element={<Blog />} />
               <Route path="/orders" element={<Orders />} />

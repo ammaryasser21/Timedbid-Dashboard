@@ -316,12 +316,13 @@ const UsersPage = () => {
                       <TD className="text-text-secondary dark:text-dark-text-secondary text-sm">{formatDate(user.lastActivity)?.toString()}</TD>
                       <TD className="text-center">
                         <div className="flex justify-center items-center gap-2">
-                          <button onClick={() => openEditUser(user.id)} className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-primary transition-colors hover:bg-primary/10 rounded-md" title="تعديل المستخدم">
+                       
+                          <button onClick={() => openEditUser(user.id)} className="p-1 text-primary hover:bg-primary/10 rounded" title="تعديل المستخدم">
                             <Edit className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => askDeleteUser(user.id)} 
-                            className="p-2 text-text-secondary dark:text-dark-text-secondary hover:text-red-500 transition-colors hover:bg-red-500/10 rounded-md"
+                            className="p-1 text-red-500 hover:bg-red-500/10 rounded"
                             title="حذف المستخدم"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -399,6 +400,7 @@ const UsersPage = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
+
                 <button onClick={() => setShowUserModal(false)} className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text">إلغاء</button>
                 <button onClick={handleSaveUser} className="px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
                   {editingUserId ? 'تحديث' : 'إضافة'}

@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Save, Globe, DollarSign, Shield, CreditCard, Plus, Edit, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CustomSelect from '../components/ui/CustomSelect';
+import CustomCheckbox from '../components/ui/CustomCheckbox';
+import CustomDatePicker from '../components/ui/CustomDatePicker';
+
 
 const Settings: React.FC = () => {
   const [settings, setSettings] = useState({
@@ -28,16 +31,64 @@ const Settings: React.FC = () => {
   });
 
   const [coupons, setCoupons] = useState([
-    { id: 1, code: 'WELCOME10', days: 30, users: 100, isActive: true },
-    { id: 2, code: 'SUMMER20', days: 15, users: 50, isActive: false },
+    { 
+      id: 1, 
+      code: 'WELCOME10', 
+      discountType: 'percentage',
+      discountValue: 10,
+      freeShipping: false,
+      expiryDate: '2024-12-31',
+      minAmount: 100,
+      maxAmount: 1000,
+      canCombine: false,
+      includedProducts: [] as string[],
+      excludedProducts: [] as string[],
+      includedCategories: [] as string[],
+      excludedCategories: [] as string[],
+      usageCount: 1,
+      maxProducts: 5,
+      maxUsers: 100,
+      isActive: true 
+    },
+    { 
+      id: 2, 
+      code: 'SUMMER20', 
+      discountType: 'fixed_product',
+      discountValue: 50,
+      freeShipping: true,
+      expiryDate: '2024-08-31',
+      minAmount: 200,
+      maxAmount: 2000,
+      canCombine: true,
+      includedProducts: [] as string[],
+      excludedProducts: [] as string[],
+      includedCategories: [] as string[],
+      excludedCategories: [] as string[],
+      usageCount: 1,
+      maxProducts: 3,
+      maxUsers: 50,
+      isActive: false 
+    },
   ]);
 
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<any>(null);
   const [couponForm, setCouponForm] = useState({
     code: '',
-    days: '',
-    users: '',
+    discountType: 'percentage',
+    discountValue: '',
+    freeShipping: false,
+    expiryDate: '',
+    minAmount: '',
+    maxAmount: '',
+    canCombine: false,
+    includedProducts: [] as string[],
+    excludedProducts: [] as string[],
+    includedCategories: [] as string[],
+    excludedCategories: [] as string[],
+    usageCount: '',
+    maxProducts: '',
+    maxUsers: '',
   });
 
   const handleInputChange = (key: string, value: any) => {
@@ -61,7 +112,23 @@ const Settings: React.FC = () => {
 
   const handleAddCoupon = () => {
     setEditingCoupon(null);
-    setCouponForm({ code: '', days: '', users: '' });
+    setCouponForm({
+      code: '',
+      discountType: 'percentage',
+      discountValue: '',
+      freeShipping: false,
+      expiryDate: '',
+      minAmount: '',
+      maxAmount: '',
+      canCombine: false,
+      includedProducts: [],
+      excludedProducts: [],
+      includedCategories: [],
+      excludedCategories: [],
+      usageCount: '',
+      maxProducts: '',
+      maxUsers: '',
+    });
     setShowCouponModal(true);
   };
 
@@ -69,39 +136,83 @@ const Settings: React.FC = () => {
     setEditingCoupon(coupon);
     setCouponForm({
       code: coupon.code,
-      days: coupon.days.toString(),
-      users: coupon.users.toString(),
+      discountType: coupon.discountType || 'percentage',
+      discountValue: coupon.discountValue?.toString() || '',
+      freeShipping: coupon.freeShipping || false,
+      expiryDate: coupon.expiryDate || '',
+      minAmount: coupon.minAmount?.toString() || '',
+      maxAmount: coupon.maxAmount?.toString() || '',
+      canCombine: coupon.canCombine || false,
+      includedProducts: coupon.includedProducts || [],
+      excludedProducts: coupon.excludedProducts || [],
+      includedCategories: coupon.includedCategories || [],
+      excludedCategories: coupon.excludedCategories || [],
+      usageCount: coupon.usageCount?.toString() || '',
+      maxProducts: coupon.maxProducts?.toString() || '',
+      maxUsers: coupon.maxUsers?.toString() || '',
     });
     setShowCouponModal(true);
   };
 
   const handleSaveCoupon = () => {
-    if (!couponForm.code || !couponForm.days || !couponForm.users) {
-      toast.error('يرجى ملء جميع الحقول');
+    if (!couponForm.code || !couponForm.discountValue || !couponForm.expiryDate || !couponForm.usageCount || !couponForm.maxUsers) {
+      toast.error('يرجى ملء جميع الحقول المطلوبة');
       return;
     }
+
+    const couponData = {
+      code: couponForm.code,
+      discountType: couponForm.discountType,
+      discountValue: parseFloat(couponForm.discountValue),
+      freeShipping: couponForm.freeShipping,
+      expiryDate: couponForm.expiryDate,
+      minAmount: parseFloat(couponForm.minAmount) || 0,
+      maxAmount: parseFloat(couponForm.maxAmount) || 999999,
+      canCombine: couponForm.canCombine,
+      includedProducts: couponForm.includedProducts,
+      excludedProducts: couponForm.excludedProducts,
+      includedCategories: couponForm.includedCategories,
+      excludedCategories: couponForm.excludedCategories,
+      usageCount: parseInt(couponForm.usageCount),
+      maxProducts: parseInt(couponForm.maxProducts) || 999,
+      maxUsers: parseInt(couponForm.maxUsers),
+      isActive: true,
+    };
 
     if (editingCoupon) {
       setCoupons(prev => prev.map(coupon => 
         coupon.id === editingCoupon.id 
-          ? { ...coupon, code: couponForm.code, days: parseInt(couponForm.days), users: parseInt(couponForm.users) }
+          ? { ...coupon, ...couponData }
           : coupon
       ));
       toast.success('تم تحديث الكوبون بنجاح');
     } else {
       const newCoupon = {
         id: Date.now(),
-        code: couponForm.code,
-        days: parseInt(couponForm.days),
-        users: parseInt(couponForm.users),
-        isActive: true,
+        ...couponData,
       };
       setCoupons(prev => [...prev, newCoupon]);
       toast.success('تم إضافة الكوبون بنجاح');
     }
 
     setShowCouponModal(false);
-    setCouponForm({ code: '', days: '', users: '' });
+    setCouponForm({
+      code: '',
+      discountType: 'percentage',
+      discountValue: '',
+      freeShipping: false,
+      expiryDate: '',
+      minAmount: '',
+      maxAmount: '',
+      canCombine: false,
+      includedProducts: [],
+      excludedProducts: [],
+      includedCategories: [],
+      excludedCategories: [],
+      usageCount: '',
+      maxProducts: '',
+      maxUsers: '',
+    });
   };
 
   const handleDeleteCoupon = (id: number) => {
@@ -249,8 +360,10 @@ const Settings: React.FC = () => {
               <thead>
                 <tr className="border-b border-foreground dark:border-dark-foreground">
                   <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">كود الكوبون</th>
-                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">عدد الأيام</th>
-                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">عدد المستخدمين</th>
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">نوع الخصم</th>
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">قيمة الخصم</th>
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">شحن مجاني</th>
+                  <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">تاريخ الانتهاء</th>
                   <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">الحالة</th>
                   <th className="text-right py-3 px-4 text-sm font-medium text-text dark:text-dark-text ">الإجراءات</th>
                 </tr>
@@ -258,19 +371,28 @@ const Settings: React.FC = () => {
               <tbody>
                 {coupons.map((coupon) => (
                   <tr key={coupon.id} className="border-b border-foreground/20 dark:border-dark-foreground/20">
-                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">{coupon.code}</td>
-                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">{coupon.days} يوم</td>
-                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">{coupon.users}</td>
+                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text font-medium">{coupon.code}</td>
+                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">
+                      {coupon.discountType === 'percentage' ? 'نسبة مئوية' : 
+                       coupon.discountType === 'fixed_product' ? 'مبلغ ثابت (منتج)' : 
+                       'مبلغ ثابت (سلة)'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">
+                      {coupon.discountValue}{coupon.discountType === 'percentage' ? '%' : ' ريال'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">
+                      {coupon.freeShipping ? 'نعم' : 'لا'}
+                    </td>
+                    <td className="py-3 px-4 text-sm text-text dark:text-dark-text ">
+                      {new Date(coupon.expiryDate).toLocaleDateString('ar-SA')}
+                    </td>
                     <td className="py-3 px-4">
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
+                      <CustomCheckbox
                           checked={coupon.isActive} 
                           onChange={() => handleToggleCoupon(coupon.id)} 
-                          className="sr-only peer" 
+                        size="md"
+                        variant="primary"
                         />
-                        <div className="w-11 h-6 bg-gray-200 dark:bg-dark-foreground peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
-                      </label>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
@@ -313,54 +435,225 @@ const Settings: React.FC = () => {
 
       {/* Coupon Modal */}
       {showCouponModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-real-background dark:bg-dark-real-background rounded-lg shadow-xl border border-foreground dark:border-dark-foreground p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-medium text-text dark:text-dark-text mb-4">
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-real-background dark:bg-dark-real-background rounded-lg shadow-xl border border-foreground dark:border-dark-foreground p-6 w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-medium text-text dark:text-dark-text mb-6">
               {editingCoupon ? 'تعديل الكوبون' : 'إضافة كوبون جديد'}
             </h3>
             
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Basic Information */}
             <div className="space-y-4">
+                <h4 className="text-md font-medium text-text dark:text-dark-text border-b border-foreground dark:border-dark-foreground pb-2">
+                  المعلومات الأساسية
+                </h4>
+                
               <div>
                 <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
-                  كود الكوبون
+                    كود الكوبون *
                 </label>
                 <input
                   type="text"
                   value={couponForm.code}
                   onChange={(e) => setCouponForm(prev => ({ ...prev, code: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
                   placeholder="مثال: WELCOME10"
                 />
               </div>
               
               <div>
                 <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
-                  عدد الأيام
+                    نوع الخصم *
+                  </label>
+                  <CustomSelect
+                    value={couponForm.discountType}
+                    onChange={(val) => setCouponForm(prev => ({ ...prev, discountType: val }))}
+                    options={[
+                      { value: 'percentage', label: 'نسبة مئوية من السعر' },
+                      { value: 'fixed_product', label: 'مبلغ ثابت من سعر المنتج' },
+                      { value: 'fixed_cart', label: 'مبلغ ثابت من سعر السلة' },
+                    ]}
+                    className="input-field"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                    قيمة الخصم *
                 </label>
                 <input
                   type="number"
-                  value={couponForm.days}
-                  onChange={(e) => setCouponForm(prev => ({ ...prev, days: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
-                  placeholder="30"
+                    value={couponForm.discountValue}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, discountValue: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder={couponForm.discountType === 'percentage' ? '10' : '50'}
+                  />
+                </div>
+
+                <CustomCheckbox
+                  id="freeShipping"
+                  checked={couponForm.freeShipping}
+                  onChange={(checked) => setCouponForm(prev => ({ ...prev, freeShipping: checked }))}
+                  label="شحن مجاني"
+                  variant="primary"
+                />
+
+                <CustomDatePicker
+                  value={couponForm.expiryDate}
+                  onChange={(date) => setCouponForm(prev => ({ ...prev, expiryDate: date }))}
+                  label="تاريخ انتهاء الكوبون"
+                  placeholder="اختر تاريخ الانتهاء"
+                  required
+                  variant="primary"
+                  minDate={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+
+              {/* Usage Limits */}
+              <div className="space-y-4">
+                <h4 className="text-md font-medium text-text dark:text-dark-text border-b border-foreground dark:border-dark-foreground pb-2">
+                  حدود الاستخدام
+                </h4>
+
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                    الحد الأدنى للاستخدام (ريال)
+                  </label>
+                  <input
+                    type="number"
+                    value={couponForm.minAmount}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, minAmount: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="300"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                    الحد الأعلى للاستخدام (ريال)
+                  </label>
+                  <input
+                    type="number"
+                    value={couponForm.maxAmount}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxAmount: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="1000"
+                  />
+                </div>
+
+                <CustomCheckbox
+                  id="canCombine"
+                  checked={couponForm.canCombine}
+                  onChange={(checked) => setCouponForm(prev => ({ ...prev, canCombine: checked }))}
+                  label="يمكن استخدامه مع كوبونات أخرى"
+                  variant="primary"
+                />
+
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                    عدد مرات الاستخدام (1-1000) *
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="1000"
+                    value={couponForm.usageCount}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, usageCount: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="1"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                    عدد المنتجات القصوى
+                  </label>
+                  <input
+                    type="number"
+                    value={couponForm.maxProducts}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxProducts: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    placeholder="5"
                 />
               </div>
               
               <div>
                 <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
-                  عدد المستخدمين
+                    عدد المستخدمين القصوى *
                 </label>
                 <input
                   type="number"
-                  value={couponForm.users}
-                  onChange={(e) => setCouponForm(prev => ({ ...prev, users: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    value={couponForm.maxUsers}
+                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxUsers: e.target.value }))}
+                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
                   placeholder="100"
                 />
+                </div>
+              </div>
+
+              {/* Product/Category Restrictions */}
+              <div className="space-y-4 md:col-span-2">
+                <h4 className="text-md font-medium text-text dark:text-dark-text border-b border-foreground dark:border-dark-foreground pb-2">
+                  قيود المنتجات والفئات (اختياري)
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                      المنتجات المشمولة
+                    </label>
+                    <input
+                      type="text"
+                      value={couponForm.includedProducts.join(', ')}
+                      onChange={(e) => setCouponForm(prev => ({ ...prev, includedProducts: e.target.value.split(',').map(s => s.trim()).filter(s => s) }))}
+                      className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                      placeholder="أدخل أرقام المنتجات مفصولة بفاصلة"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                      المنتجات المستبعدة
+                    </label>
+                    <input
+                      type="text"
+                      value={couponForm.excludedProducts.join(', ')}
+                      onChange={(e) => setCouponForm(prev => ({ ...prev, excludedProducts: e.target.value.split(',').map(s => s.trim()).filter(s => s) }))}
+                      className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                      placeholder="أدخل أرقام المنتجات مفصولة بفاصلة"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                      الفئات المشمولة
+                    </label>
+                    <input
+                      type="text"
+                      value={couponForm.includedCategories.join(', ')}
+                      onChange={(e) => setCouponForm(prev => ({ ...prev, includedCategories: e.target.value.split(',').map(s => s.trim()).filter(s => s) }))}
+                      className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                      placeholder="أدخل أرقام الفئات مفصولة بفاصلة"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
+                      الفئات المستبعدة
+                    </label>
+                    <input
+                      type="text"
+                      value={couponForm.excludedCategories.join(', ')}
+                      onChange={(e) => setCouponForm(prev => ({ ...prev, excludedCategories: e.target.value.split(',').map(s => s.trim()).filter(s => s) }))}
+                      className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                      placeholder="أدخل أرقام الفئات مفصولة بفاصلة"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
             
-            <div className="flex justify-end gap-3 mt-6">
+            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-foreground dark:border-dark-foreground">
               <button
                 onClick={() => setShowCouponModal(false)}
                 className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text"
@@ -384,14 +677,16 @@ const Settings: React.FC = () => {
   
 const SwitchControl: React.FC<{ label: string; description: string; checked: boolean; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; }> = ({ label, description, checked, onChange }) => (
   <div className="flex items-center justify-between">
-    <div>
+    <div className="flex-1">
       <label className="text-sm font-medium text-text dark:text-dark-text ">{label}</label>
       <p className="text-xs  text-text-secondary dark:text-dark-text-secondary ">{description}</p>
     </div>
-    <label className="relative inline-flex items-center cursor-pointer">
-        <input type="checkbox" checked={checked} onChange={onChange} className="sr-only peer" />
-        <div className="w-11 h-6 bg-gray-200 dark:bg-dark-foreground peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-primary"></div>
-    </label>
+    <CustomCheckbox
+      checked={checked}
+      onChange={(isChecked) => onChange({ target: { checked: isChecked } } as React.ChangeEvent<HTMLInputElement>)}
+      size="lg"
+      variant="primary"
+    />
   </div>
 );
 
