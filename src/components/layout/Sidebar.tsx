@@ -4,8 +4,7 @@ import logo from '../../assets/logo.png';
 import { 
   Home, 
   Gavel, 
-  Users, 
-  BarChart3, 
+  Users,  
   Settings, 
   X, 
   Book,

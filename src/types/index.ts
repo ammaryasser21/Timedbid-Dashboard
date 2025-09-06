@@ -63,26 +63,3 @@ export interface Bidder {
     amount?: number;
   }
   
-  
-  // --- Analytics Data Types ---
-  export interface OverviewStat {
-    title: string;
-    value: string;
-    change: string;
-  }
-  
-  export interface BidActivityPoint {
-    day: string;
-    bids: number;
-  }
-  
-  export interface CategoryPerformancePoint {
-    name: string;
-    value: number;
-  }
-  
-  export interface UserGrowthPoint {
-    month: string;
-    users: number;
-    activeUsers: number;
-  }

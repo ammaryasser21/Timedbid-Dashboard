@@ -1,7 +1,5 @@
 import React from 'react';
 import { 
-  BarChart, 
-  Bar, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -104,7 +102,7 @@ const Dashboard: React.FC = () => {
           <h3 className="text-lg font-medium text-text dark:text-dark-text mb-4">حالة المزادات</h3>
           <ResponsiveContainer width="100%" height={300}>
             <PieChart>
-              <Pie data={auctionStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} labelLine={false} label={({ name, percent = 0 }) => `${(percent * 100).toFixed(0)}%`}>
+              <Pie data={auctionStatusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} labelLine={false} label={({ percent = 0 }) => `${(percent * 100).toFixed(0)}%`}>
                 {auctionStatusData.map((_entry, index) => (
                   <Cell key={`cell-${index}`} fill={PIE_CHART_COLORS[index % PIE_CHART_COLORS.length]} />
                 ))}
