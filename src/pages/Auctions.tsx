@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Search, Plus, Edit, Trash2, Eye } from 'lucide-react';
 import { auctionsData } from '../data/auctionsData';
 import AuctionModal from '../components/modals/AuctionModal';
+import AuctionDetailModal from '../components/modals/AuctionDetailModal';
 import CountdownTimer from '../components/ui/CountdownTimer';
 import { Auction } from '../types'; // Import the Auction type
 import CustomSelect from '../components/ui/CustomSelect';
@@ -29,9 +30,11 @@ const Auctions: React.FC = () => {
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [compact, setCompact] = useState(false);
   const [sort, setSort] = useState<SortState>(null);
+  const [auctions, setAuctions] = useState<Auction[]>(() => [...auctionsData] as Auction[]);
+  const [viewAuction, setViewAuction] = useState<Auction | null>(null);
 
   // Filter auctions based on search, status, and category
-  const filtered = auctionsData.filter(auction => {
+  const filtered = auctions.filter(auction => {
     const matchesSearch = auction.title.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || auction.status === statusFilter;
     const matchesCategory = categoryFilter === 'all' || auction.category === categoryFilter;
@@ -79,14 +82,26 @@ const Auctions: React.FC = () => {
 
   const confirmDelete = () => {
     if (pendingDeleteId == null) return;
+    setAuctions(prev => prev.filter(a => a.id !== pendingDeleteId));
     toast.success('تم حذف المزاد بنجاح');
     setPendingDeleteId(null);
     setConfirmOpen(false);
   };
 
+  const handleSaveAuction = (saved: Auction) => {
+    setAuctions(prev => {
+      const idx = prev.findIndex(a => a.id === saved.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = saved;
+        return next;
+      }
+      return [saved, ...prev];
+    });
+  };
+
   const handleView = (auction: Auction) => {
-    console.log('View auction:', auction);
-    toast.success(`عرض تفاصيل المزاد: ${auction.title}`);
+    setViewAuction(auction);
   };
 
   const getStatusBadge = (status: Auction['status']) => {
@@ -115,7 +130,7 @@ const Auctions: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="">
       <div className="sm:flex sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text dark:text-dark-text ">إدارة المزادات</h1>
@@ -201,7 +216,17 @@ const Auctions: React.FC = () => {
         </TableContainer>
       </TableCard>
 
-      <AuctionModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} auction={selectedAuction} />
+      <AuctionDetailModal
+        isOpen={viewAuction !== null}
+        auction={viewAuction}
+        onClose={() => setViewAuction(null)}
+      />
+      <AuctionModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        auction={selectedAuction}
+        onSave={handleSaveAuction}
+      />
       <ConfirmModal isOpen={confirmOpen} title="تأكيد الحذف" message={<span>هل أنت متأكد من حذف المزاد رقم <span className="font-semibold">{pendingDeleteId}</span>؟ لا يمكن التراجع عن هذه العملية.</span>} confirmText="حذف" cancelText="إلغاء" onConfirm={confirmDelete} onCancel={() => { setConfirmOpen(false); setPendingDeleteId(null); }} />
     </div>
   );

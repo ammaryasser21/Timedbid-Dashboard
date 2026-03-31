@@ -2,7 +2,9 @@ import  { useState, useMemo } from 'react';
 import { Search, UserPlus, Edit, Trash2, ShieldCheck, UserCheck, Briefcase, Users } from 'lucide-react';
 import CustomSelect from '../components/ui/CustomSelect';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import FieldError from '../components/ui/FieldError';
 import toast from 'react-hot-toast';
+import { inputErrorClass, isValidEmail } from '../lib/validation';
 import { TableCard, TableContainer, Table, THead, TBody, TR, TH, TD, EmptyState } from '../components/ui/Table';
 import DensityToggle from '../components/ui/DensityToggle';
 
@@ -83,6 +85,7 @@ const UsersPage = () => {
     role: 'bidder',
     status: 'active',
   });
+  const [userFieldErrors, setUserFieldErrors] = useState<{ name?: string; email?: string }>({});
 
   // delete confirm modal state
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -121,6 +124,7 @@ const UsersPage = () => {
 
   const openAddUser = () => {
     setEditingUserId(null);
+    setUserFieldErrors({});
     setUserForm({ name: '', email: '', role: 'bidder', status: 'active' });
     setShowUserModal(true);
   };
@@ -129,20 +133,18 @@ const UsersPage = () => {
     const u = users.find(x => x.id === id);
     if (!u) return;
     setEditingUserId(id);
+    setUserFieldErrors({});
     setUserForm({ name: u.name, email: u.email, role: u.role as any, status: u.status as any });
     setShowUserModal(true);
   };
 
   const handleSaveUser = () => {
-    if (!userForm.name || !userForm.email) {
-      toast.error('يرجى إدخال الاسم والبريد الإلكتروني');
-      return;
-    }
-    // rudimentary email check
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userForm.email)) {
-      toast.error('صيغة البريد الإلكتروني غير صحيحة');
-      return;
-    }
+    const next: { name?: string; email?: string } = {};
+    if (!userForm.name.trim()) next.name = 'يرجى إدخال الاسم';
+    if (!userForm.email.trim()) next.email = 'يرجى إدخال البريد الإلكتروني';
+    else if (!isValidEmail(userForm.email)) next.email = 'صيغة البريد الإلكتروني غير صحيحة';
+    setUserFieldErrors(next);
+    if (Object.keys(next).length) return;
 
     if (editingUserId) {
       setUsers(prev => prev.map(u => u.id === editingUserId ? { ...u, ...userForm } : u));
@@ -158,6 +160,7 @@ const UsersPage = () => {
       toast.success('تم إضافة المستخدم بنجاح');
     }
     setShowUserModal(false);
+    setUserFieldErrors({});
   };
 
   const askDeleteUser = (id: number) => {
@@ -356,20 +359,32 @@ const UsersPage = () => {
                   <input
                     type="text"
                     value={userForm.name}
-                    onChange={(e) => setUserForm(prev => ({ ...prev, name: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setUserForm(prev => ({ ...prev, name: e.target.value }));
+                      setUserFieldErrors(prev => ({ ...prev, name: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!userFieldErrors.name)}`}
                     placeholder="اسم المستخدم"
+                    aria-invalid={!!userFieldErrors.name}
+                    aria-describedby={userFieldErrors.name ? 'user-name-error' : undefined}
                   />
+                  <FieldError id="user-name-error" message={userFieldErrors.name} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">البريد الإلكتروني</label>
                   <input
                     type="email"
                     value={userForm.email}
-                    onChange={(e) => setUserForm(prev => ({ ...prev, email: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setUserForm(prev => ({ ...prev, email: e.target.value }));
+                      setUserFieldErrors(prev => ({ ...prev, email: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!userFieldErrors.email)}`}
                     placeholder="example@mail.com"
+                    aria-invalid={!!userFieldErrors.email}
+                    aria-describedby={userFieldErrors.email ? 'user-email-error' : undefined}
                   />
+                  <FieldError id="user-email-error" message={userFieldErrors.email} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -401,7 +416,7 @@ const UsersPage = () => {
               </div>
               <div className="flex justify-end gap-3 mt-6">
 
-                <button onClick={() => setShowUserModal(false)} className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text">إلغاء</button>
+                <button onClick={() => { setShowUserModal(false); setUserFieldErrors({}); }} className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text">إلغاء</button>
                 <button onClick={handleSaveUser} className="px-4 py-2 rounded-md shadow-sm text-sm font-medium text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
                   {editingUserId ? 'تحديث' : 'إضافة'}
                 </button>

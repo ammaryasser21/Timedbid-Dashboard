@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       width: {
-        'fill-available': '-webkit-fill-available',
+        'stretch': 'stretch',
       },
       colors: {
         primary: '#d99e4c',

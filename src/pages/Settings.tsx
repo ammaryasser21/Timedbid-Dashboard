@@ -4,6 +4,19 @@ import toast from 'react-hot-toast';
 import CustomSelect from '../components/ui/CustomSelect';
 import CustomCheckbox from '../components/ui/CustomCheckbox';
 import CustomDatePicker from '../components/ui/CustomDatePicker';
+import FieldError from '../components/ui/FieldError';
+import { inputErrorClass } from '../lib/validation';
+
+type CouponFieldErrors = {
+  code?: string;
+  discountValue?: string;
+  expiryDate?: string;
+  minAmount?: string;
+  maxAmount?: string;
+  usageCount?: string;
+  maxProducts?: string;
+  maxUsers?: string;
+};
 
 
 const Settings: React.FC = () => {
@@ -73,6 +86,8 @@ const Settings: React.FC = () => {
 
   const [showCouponModal, setShowCouponModal] = useState(false);
   const [editingCoupon, setEditingCoupon] = useState<any>(null);
+  const [settingsFieldErrors, setSettingsFieldErrors] = useState<{ siteName?: string; siteDescription?: string }>({});
+  const [couponFieldErrors, setCouponFieldErrors] = useState<CouponFieldErrors>({});
   const [couponForm, setCouponForm] = useState({
     code: '',
     discountType: 'percentage',
@@ -106,12 +121,18 @@ const Settings: React.FC = () => {
   };
 
   const handleSave = async () => {
+    const se: typeof settingsFieldErrors = {};
+    if (!settings.siteName.trim()) se.siteName = 'يرجى إدخال اسم الموقع';
+    if (!settings.siteDescription.trim()) se.siteDescription = 'يرجى إدخال وصف الموقع';
+    setSettingsFieldErrors(se);
+    if (Object.keys(se).length) return;
     console.log('Saving settings:', settings);
     toast.success('تم حفظ الإعدادات بنجاح');
   };
 
   const handleAddCoupon = () => {
     setEditingCoupon(null);
+    setCouponFieldErrors({});
     setCouponForm({
       code: '',
       discountType: 'percentage',
@@ -134,6 +155,7 @@ const Settings: React.FC = () => {
 
   const handleEditCoupon = (coupon: any) => {
     setEditingCoupon(coupon);
+    setCouponFieldErrors({});
     setCouponForm({
       code: coupon.code,
       discountType: coupon.discountType || 'percentage',
@@ -155,10 +177,49 @@ const Settings: React.FC = () => {
   };
 
   const handleSaveCoupon = () => {
-    if (!couponForm.code || !couponForm.discountValue || !couponForm.expiryDate || !couponForm.usageCount || !couponForm.maxUsers) {
-      toast.error('يرجى ملء جميع الحقول المطلوبة');
-      return;
+    const e: CouponFieldErrors = {};
+    if (!couponForm.code.trim()) e.code = 'يرجى إدخال كود الكوبون';
+    const dv = parseFloat(couponForm.discountValue);
+    if (couponForm.discountValue === '' || Number.isNaN(dv)) {
+      e.discountValue = 'يرجى إدخال قيمة خصم صحيحة';
+    } else if (couponForm.discountType === 'percentage' && (dv < 0 || dv > 100)) {
+      e.discountValue = 'النسبة المئوية يجب أن تكون بين 0 و 100';
+    } else if (couponForm.discountType !== 'percentage' && dv < 0) {
+      e.discountValue = 'قيمة الخصم يجب أن تكون صفراً أو أكثر';
     }
+    if (!couponForm.expiryDate) e.expiryDate = 'يرجى اختيار تاريخ انتهاء الكوبون';
+
+    const minA = couponForm.minAmount === '' ? undefined : parseFloat(couponForm.minAmount);
+    const maxA = couponForm.maxAmount === '' ? undefined : parseFloat(couponForm.maxAmount);
+    if (minA !== undefined && Number.isNaN(minA)) e.minAmount = 'يرجى إدخال رقم صحيح';
+    if (maxA !== undefined && Number.isNaN(maxA)) e.maxAmount = 'يرجى إدخال رقم صحيح';
+    if (
+      minA !== undefined && maxA !== undefined && !Number.isNaN(minA) && !Number.isNaN(maxA) &&
+      minA > maxA
+    ) {
+      e.minAmount = 'الحد الأدنى لا يجوز أن يتجاوز الحد الأعلى';
+      e.maxAmount = 'الحد الأعلى يجب أن يكون أكبر من أو يساوي الحد الأدنى';
+    }
+
+    if (!couponForm.usageCount.trim()) e.usageCount = 'يرجى إدخال عدد مرات الاستخدام';
+    else {
+      const u = parseInt(couponForm.usageCount, 10);
+      if (Number.isNaN(u) || u < 1 || u > 1000) e.usageCount = 'عدد مرات الاستخدام يجب أن يكون بين 1 و 1000';
+    }
+
+    if (couponForm.maxProducts !== '') {
+      const mp = parseInt(couponForm.maxProducts, 10);
+      if (Number.isNaN(mp) || mp < 1) e.maxProducts = 'يرجى إدخال عدد منتجات صحيح (1 أو أكثر)';
+    }
+
+    if (!couponForm.maxUsers.trim()) e.maxUsers = 'يرجى إدخال الحد الأقصى للمستخدمين';
+    else {
+      const mu = parseInt(couponForm.maxUsers, 10);
+      if (Number.isNaN(mu) || mu < 1) e.maxUsers = 'يرجى إدخال رقم موجب صحيح';
+    }
+
+    setCouponFieldErrors(e);
+    if (Object.keys(e).length) return;
 
     const couponData = {
       code: couponForm.code,
@@ -196,6 +257,7 @@ const Settings: React.FC = () => {
     }
 
     setShowCouponModal(false);
+    setCouponFieldErrors({});
     setCouponForm({
       code: '',
       discountType: 'percentage',
@@ -246,11 +308,33 @@ const Settings: React.FC = () => {
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">اسم الموقع</label>
-              <input type="text" value={settings.siteName} onChange={(e) => handleInputChange('siteName', e.target.value)} className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <input
+                type="text"
+                value={settings.siteName}
+                onChange={(e) => {
+                  handleInputChange('siteName', e.target.value);
+                  setSettingsFieldErrors((prev) => ({ ...prev, siteName: undefined }));
+                }}
+                className={`input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary ${inputErrorClass(!!settingsFieldErrors.siteName)}`}
+                aria-invalid={!!settingsFieldErrors.siteName}
+                aria-describedby={settingsFieldErrors.siteName ? 'settings-site-name-error' : undefined}
+              />
+              <FieldError id="settings-site-name-error" message={settingsFieldErrors.siteName} />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">وصف الموقع</label>
-              <textarea value={settings.siteDescription} onChange={(e) => handleInputChange('siteDescription', e.target.value)} rows={3}  className="input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary" />
+              <textarea
+                value={settings.siteDescription}
+                onChange={(e) => {
+                  handleInputChange('siteDescription', e.target.value);
+                  setSettingsFieldErrors((prev) => ({ ...prev, siteDescription: undefined }));
+                }}
+                rows={3}
+                className={`input-field pr-[10px] py-[5px] w-full  border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder: text-text-secondary dark:text-dark-text-secondary  focus:ring-primary focus:border-primary ${inputErrorClass(!!settingsFieldErrors.siteDescription)}`}
+                aria-invalid={!!settingsFieldErrors.siteDescription}
+                aria-describedby={settingsFieldErrors.siteDescription ? 'settings-site-desc-error' : undefined}
+              />
+              <FieldError id="settings-site-desc-error" message={settingsFieldErrors.siteDescription} />
             </div>
             <div>
               <label className="block text-sm font-medium  text-text-secondary dark:text-dark-text-secondary  mb-1">المنطقة الزمنية</label>
@@ -455,10 +539,16 @@ const Settings: React.FC = () => {
                 <input
                   type="text"
                   value={couponForm.code}
-                  onChange={(e) => setCouponForm(prev => ({ ...prev, code: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  onChange={(e) => {
+                    setCouponForm(prev => ({ ...prev, code: e.target.value }));
+                    setCouponFieldErrors(prev => ({ ...prev, code: undefined }));
+                  }}
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.code)}`}
                   placeholder="مثال: WELCOME10"
+                  aria-invalid={!!couponFieldErrors.code}
+                  aria-describedby={couponFieldErrors.code ? 'coupon-code-error' : undefined}
                 />
+                <FieldError id="coupon-code-error" message={couponFieldErrors.code} />
               </div>
               
               <div>
@@ -467,7 +557,10 @@ const Settings: React.FC = () => {
                   </label>
                   <CustomSelect
                     value={couponForm.discountType}
-                    onChange={(val) => setCouponForm(prev => ({ ...prev, discountType: val }))}
+                    onChange={(val) => {
+                      setCouponForm(prev => ({ ...prev, discountType: val }));
+                      setCouponFieldErrors(prev => ({ ...prev, discountValue: undefined }));
+                    }}
                     options={[
                       { value: 'percentage', label: 'نسبة مئوية من السعر' },
                       { value: 'fixed_product', label: 'مبلغ ثابت من سعر المنتج' },
@@ -484,10 +577,16 @@ const Settings: React.FC = () => {
                 <input
                   type="number"
                     value={couponForm.discountValue}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, discountValue: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setCouponForm(prev => ({ ...prev, discountValue: e.target.value }));
+                      setCouponFieldErrors(prev => ({ ...prev, discountValue: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.discountValue)}`}
                     placeholder={couponForm.discountType === 'percentage' ? '10' : '50'}
+                    aria-invalid={!!couponFieldErrors.discountValue}
+                    aria-describedby={couponFieldErrors.discountValue ? 'coupon-dv-error' : undefined}
                   />
+                  <FieldError id="coupon-dv-error" message={couponFieldErrors.discountValue} />
                 </div>
 
                 <CustomCheckbox
@@ -500,11 +599,15 @@ const Settings: React.FC = () => {
 
                 <CustomDatePicker
                   value={couponForm.expiryDate}
-                  onChange={(date) => setCouponForm(prev => ({ ...prev, expiryDate: date }))}
+                  onChange={(date) => {
+                    setCouponForm(prev => ({ ...prev, expiryDate: date }));
+                    setCouponFieldErrors(prev => ({ ...prev, expiryDate: undefined }));
+                  }}
                   label="تاريخ انتهاء الكوبون"
                   placeholder="اختر تاريخ الانتهاء"
                   required
-                  variant="primary"
+                  variant={couponFieldErrors.expiryDate ? 'error' : 'primary'}
+                  error={couponFieldErrors.expiryDate}
                   minDate={new Date().toISOString().split('T')[0]}
                 />
               </div>
@@ -522,10 +625,16 @@ const Settings: React.FC = () => {
                   <input
                     type="number"
                     value={couponForm.minAmount}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, minAmount: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setCouponForm(prev => ({ ...prev, minAmount: e.target.value }));
+                      setCouponFieldErrors(prev => ({ ...prev, minAmount: undefined, maxAmount: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.minAmount)}`}
                     placeholder="300"
+                    aria-invalid={!!couponFieldErrors.minAmount}
+                    aria-describedby={couponFieldErrors.minAmount ? 'coupon-mina-error' : undefined}
                   />
+                  <FieldError id="coupon-mina-error" message={couponFieldErrors.minAmount} />
                 </div>
 
                 <div>
@@ -535,10 +644,16 @@ const Settings: React.FC = () => {
                   <input
                     type="number"
                     value={couponForm.maxAmount}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxAmount: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setCouponForm(prev => ({ ...prev, maxAmount: e.target.value }));
+                      setCouponFieldErrors(prev => ({ ...prev, minAmount: undefined, maxAmount: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.maxAmount)}`}
                     placeholder="1000"
+                    aria-invalid={!!couponFieldErrors.maxAmount}
+                    aria-describedby={couponFieldErrors.maxAmount ? 'coupon-maxa-error' : undefined}
                   />
+                  <FieldError id="coupon-maxa-error" message={couponFieldErrors.maxAmount} />
                 </div>
 
                 <CustomCheckbox
@@ -558,10 +673,16 @@ const Settings: React.FC = () => {
                     min="1"
                     max="1000"
                     value={couponForm.usageCount}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, usageCount: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setCouponForm(prev => ({ ...prev, usageCount: e.target.value }));
+                      setCouponFieldErrors(prev => ({ ...prev, usageCount: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.usageCount)}`}
                     placeholder="1"
+                    aria-invalid={!!couponFieldErrors.usageCount}
+                    aria-describedby={couponFieldErrors.usageCount ? 'coupon-usage-error' : undefined}
                   />
+                  <FieldError id="coupon-usage-error" message={couponFieldErrors.usageCount} />
                 </div>
 
                 <div>
@@ -571,11 +692,17 @@ const Settings: React.FC = () => {
                   <input
                     type="number"
                     value={couponForm.maxProducts}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxProducts: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                    onChange={(e) => {
+                      setCouponForm(prev => ({ ...prev, maxProducts: e.target.value }));
+                      setCouponFieldErrors(prev => ({ ...prev, maxProducts: undefined }));
+                    }}
+                    className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.maxProducts)}`}
                     placeholder="5"
-                />
-              </div>
+                    aria-invalid={!!couponFieldErrors.maxProducts}
+                    aria-describedby={couponFieldErrors.maxProducts ? 'coupon-maxp-error' : undefined}
+                  />
+                  <FieldError id="coupon-maxp-error" message={couponFieldErrors.maxProducts} />
+                </div>
               
               <div>
                 <label className="block text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
@@ -583,11 +710,17 @@ const Settings: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                    value={couponForm.maxUsers}
-                    onChange={(e) => setCouponForm(prev => ({ ...prev, maxUsers: e.target.value }))}
-                    className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  value={couponForm.maxUsers}
+                  onChange={(e) => {
+                    setCouponForm(prev => ({ ...prev, maxUsers: e.target.value }));
+                    setCouponFieldErrors(prev => ({ ...prev, maxUsers: undefined }));
+                  }}
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!couponFieldErrors.maxUsers)}`}
                   placeholder="100"
+                  aria-invalid={!!couponFieldErrors.maxUsers}
+                  aria-describedby={couponFieldErrors.maxUsers ? 'coupon-maxu-error' : undefined}
                 />
+                <FieldError id="coupon-maxu-error" message={couponFieldErrors.maxUsers} />
                 </div>
               </div>
 
@@ -655,7 +788,7 @@ const Settings: React.FC = () => {
             
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-foreground dark:border-dark-foreground">
               <button
-                onClick={() => setShowCouponModal(false)}
+                onClick={() => { setShowCouponModal(false); setCouponFieldErrors({}); }}
                 className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text"
               >
                 إلغاء

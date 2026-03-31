@@ -5,6 +5,9 @@ import CustomSelect from '../components/ui/CustomSelect';
 import { BookOpen, CheckCircle, Clock } from 'lucide-react';
 import { TableCard, TableContainer, Table, THead, TBody, TR, TH, TD, EmptyState } from '../components/ui/Table';
 import DensityToggle from '../components/ui/DensityToggle';
+import ConfirmModal from '../components/ui/ConfirmModal';
+import FieldError from '../components/ui/FieldError';
+import { inputErrorClass } from '../lib/validation';
 
 interface BlogPost {
   id: number;
@@ -62,6 +65,14 @@ const Blog: React.FC = () => {
   });
   const [compact, setCompact] = useState(false);
   const [sort, setSort] = useState<{ key: 'title' | 'author' | 'category' | 'publishDate' | 'views' | 'status' | null; dir: 'asc' | 'desc' } | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [pendingDeletePostId, setPendingDeletePostId] = useState<number | null>(null);
+  const [postFieldErrors, setPostFieldErrors] = useState<{
+    title?: string;
+    author?: string;
+    category?: string;
+    content?: string;
+  }>({});
 
   // Computed stats for header cards
   const totalPosts = posts.length;
@@ -78,6 +89,7 @@ const Blog: React.FC = () => {
 
   const handleAddPost = () => {
     setEditingPost(null);
+    setPostFieldErrors({});
     setFormData({
       title: '',
       content: '',
@@ -90,6 +102,7 @@ const Blog: React.FC = () => {
 
   const handleEditPost = (post: BlogPost) => {
     setEditingPost(post);
+    setPostFieldErrors({});
     setFormData({
       title: post.title,
       content: post.content,
@@ -101,10 +114,13 @@ const Blog: React.FC = () => {
   };
 
   const handleSavePost = () => {
-    if (!formData.title || !formData.content || !formData.author || !formData.category) {
-      toast.error('يرجى ملء جميع الحقول المطلوبة');
-      return;
-    }
+    const next: typeof postFieldErrors = {};
+    if (!formData.title.trim()) next.title = 'يرجى إدخال عنوان المقال';
+    if (!formData.author.trim()) next.author = 'يرجى إدخال اسم المؤلف';
+    if (!formData.category.trim()) next.category = 'يرجى إدخال التصنيف';
+    if (!formData.content.trim()) next.content = 'يرجى إدخال محتوى المقال';
+    setPostFieldErrors(next);
+    if (Object.keys(next).length) return;
 
     if (editingPost) {
       setPosts(prev => prev.map(post => 
@@ -131,11 +147,20 @@ const Blog: React.FC = () => {
     }
 
     setShowModal(false);
+    setPostFieldErrors({});
   };
 
-  const handleDeletePost = (id: number) => {
-    setPosts(prev => prev.filter(post => post.id !== id));
+  const askDeletePost = (id: number) => {
+    setPendingDeletePostId(id);
+    setConfirmDeleteOpen(true);
+  };
+
+  const confirmDeletePost = () => {
+    if (pendingDeletePostId == null) return;
+    setPosts(prev => prev.filter(post => post.id !== pendingDeletePostId));
     toast.success('تم حذف المقال بنجاح');
+    setPendingDeletePostId(null);
+    setConfirmDeleteOpen(false);
   };
 
   const handleToggleStatus = (id: number) => {
@@ -248,8 +273,8 @@ const Blog: React.FC = () => {
                     <TD>
                       <div className="flex items-center gap-2">
                         <button onClick={() => handleToggleStatus(post.id)} className="p-1 text-primary hover:bg-primary/10 rounded" title={post.status === 'published' ? 'إخفاء' : 'نشر'}><Eye className="w-4 h-4" /></button>
-                        <button onClick={() => handleEditPost(post)} className="p-1 text-primary hover:bg-primary/10 rounded"><Edit className="w-4 ه-4" /></button>
-                        <button onClick={() => handleDeletePost(post.id)} className="p-1 text-red-500 hover:bg-red-500/10 rounded"><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => handleEditPost(post)} className="p-1 text-primary hover:bg-primary/10 rounded"><Edit className="w-4 h-4" /></button>
+                        <button onClick={() => askDeletePost(post.id)} className="p-1 text-red-500 hover:bg-red-500/10 rounded"><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </TD>
                   </TR>
@@ -276,10 +301,16 @@ const Blog: React.FC = () => {
                 <input
                   type="text"
                   value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, title: e.target.value }));
+                    setPostFieldErrors(prev => ({ ...prev, title: undefined }));
+                  }}
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!postFieldErrors.title)}`}
                   placeholder="أدخل عنوان المقال"
+                  aria-invalid={!!postFieldErrors.title}
+                  aria-describedby={postFieldErrors.title ? 'blog-title-error' : undefined}
                 />
+                <FieldError id="blog-title-error" message={postFieldErrors.title} />
               </div>
               
               <div>
@@ -289,10 +320,16 @@ const Blog: React.FC = () => {
                 <input
                   type="text"
                   value={formData.author}
-                  onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, author: e.target.value }));
+                    setPostFieldErrors(prev => ({ ...prev, author: undefined }));
+                  }}
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!postFieldErrors.author)}`}
                   placeholder="اسم المؤلف"
+                  aria-invalid={!!postFieldErrors.author}
+                  aria-describedby={postFieldErrors.author ? 'blog-author-error' : undefined}
                 />
+                <FieldError id="blog-author-error" message={postFieldErrors.author} />
               </div>
               
               <div>
@@ -302,10 +339,16 @@ const Blog: React.FC = () => {
                 <input
                   type="text"
                   value={formData.category}
-                  onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, category: e.target.value }));
+                    setPostFieldErrors(prev => ({ ...prev, category: undefined }));
+                  }}
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!postFieldErrors.category)}`}
                   placeholder="تصنيف المقال"
+                  aria-invalid={!!postFieldErrors.category}
+                  aria-describedby={postFieldErrors.category ? 'blog-category-error' : undefined}
                 />
+                <FieldError id="blog-category-error" message={postFieldErrors.category} />
               </div>
               
               <div>
@@ -314,11 +357,17 @@ const Blog: React.FC = () => {
                 </label>
                 <textarea
                   value={formData.content}
-                  onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, content: e.target.value }));
+                    setPostFieldErrors(prev => ({ ...prev, content: undefined }));
+                  }}
                   rows={6}
-                  className="input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary"
+                  className={`input-field pr-[10px] py-[5px] w-full border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary placeholder:dark:text-dark-text-secondary dark:text-dark-text-secondary focus:ring-primary focus:border-primary ${inputErrorClass(!!postFieldErrors.content)}`}
                   placeholder="اكتب محتوى المقال هنا..."
+                  aria-invalid={!!postFieldErrors.content}
+                  aria-describedby={postFieldErrors.content ? 'blog-content-error' : undefined}
                 />
+                <FieldError id="blog-content-error" message={postFieldErrors.content} />
               </div>
               
                              <div>
@@ -339,7 +388,7 @@ const Blog: React.FC = () => {
             
             <div className="flex justify-end gap-3 mt-6">
               <button
-                onClick={() => setShowModal(false)}
+                onClick={() => { setShowModal(false); setPostFieldErrors({}); }}
                 className="px-4 py-2 text-sm font-medium text-text-secondary dark:text-dark-text-secondary hover:text-text dark:hover:text-dark-text"
               >
                 إلغاء
@@ -354,6 +403,16 @@ const Blog: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmDeleteOpen}
+        title="تأكيد الحذف"
+        message={<span>هل أنت متأكد من حذف هذا المقال؟ لا يمكن التراجع عن هذه العملية.</span>}
+        confirmText="حذف"
+        cancelText="إلغاء"
+        onConfirm={confirmDeletePost}
+        onCancel={() => { setConfirmDeleteOpen(false); setPendingDeletePostId(null); }}
+      />
     </div>
   );
 };

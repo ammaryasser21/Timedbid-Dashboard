@@ -2,39 +2,58 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CustomSelect from '../ui/CustomSelect';
+import FieldError from '../ui/FieldError';
+import { inputErrorClass } from '../../lib/validation';
+import type { Auction } from '../../types';
+
+const PLACEHOLDER_IMAGE =
+  'https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=300';
+
+function daysUntilEnd(endDateIso: string): number {
+  const ms = new Date(endDateIso).getTime() - Date.now();
+  return Math.max(1, Math.ceil(ms / 86400000));
+}
 
 interface AuctionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  auction?: any;
+  auction?: Auction | null;
+  onSave: (auction: Auction) => void;
 }
 
-const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction }) => {
+const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction, onSave }) => {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     category: 'electronics',
     startPrice: 0,
     duration: 7,
+    minimumBidIncrement: 10,
+    commissionRate: 5,
     images: [''],
   });
 
-  // Settings state for the embedded settings fields
-  const [settings, setSettings] = useState({
-    defaultAuctionDuration: 7,
-    minimumBidIncrement: 10,
-    commissionRate: 5,
-  });
+  const [fieldErrors, setFieldErrors] = useState<{
+    title?: string;
+    description?: string;
+    startPrice?: string;
+    duration?: string;
+    minimumBidIncrement?: string;
+    commissionRate?: string;
+  }>({});
 
   useEffect(() => {
+    setFieldErrors({});
     if (auction) {
       setFormData({
         title: auction.title,
         description: auction.description,
         category: auction.category,
         startPrice: auction.startPrice,
-        duration: auction.duration || 7,
-        images: auction.images || [''],
+        duration: daysUntilEnd(auction.endDate),
+        minimumBidIncrement: 10,
+        commissionRate: 5,
+        images: auction.images?.length ? [...auction.images] : [''],
       });
     } else {
       setFormData({
@@ -43,32 +62,57 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
         category: 'electronics',
         startPrice: 0,
         duration: 7,
+        minimumBidIncrement: 10,
+        commissionRate: 5,
         images: [''],
       });
     }
   }, [auction]);
 
-  const handleInputChange = (field: string, value: number) => {
-    setSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      if (auction) {
-        console.log('Updating auction:', auction.id, formData);
-        toast.success('تم تحديث المزاد بنجاح');
-      } else {
-        console.log('Creating new auction:', formData);
-        toast.success('تم إنشاء المزاد بنجاح');
-      }
-      onClose();
-    } catch (error) {
-      toast.error('حدث خطأ في حفظ المزاد');
+    const next: typeof fieldErrors = {};
+    if (!formData.title.trim()) next.title = 'يرجى إدخال عنوان المزاد';
+    if (!formData.description.trim()) next.description = 'يرجى إدخال وصف المزاد';
+    if (formData.startPrice < 0 || Number.isNaN(formData.startPrice)) {
+      next.startPrice = 'يرجى إدخال سعر ابتدائي صحيح (0 أو أكثر)';
     }
+    if (formData.duration < 1 || Number.isNaN(formData.duration)) {
+      next.duration = 'المدة يجب أن تكون يوماً واحداً على الأقل';
+    }
+    if (formData.minimumBidIncrement < 1 || Number.isNaN(formData.minimumBidIncrement)) {
+      next.minimumBidIncrement = 'الحد الأدنى للزيادة يجب أن يكون 1 ر.س على الأقل';
+    }
+    if (formData.commissionRate < 0 || formData.commissionRate > 100 || Number.isNaN(formData.commissionRate)) {
+      next.commissionRate = 'نسبة العمولة يجب أن تكون بين 0 و 100';
+    }
+    setFieldErrors(next);
+    if (Object.keys(next).length) return;
+
+    const durationDays = Math.max(1, formData.duration);
+    const endDate = new Date(Date.now() + durationDays * 86400000).toISOString();
+    const imageList = formData.images.map(s => s.trim()).filter(Boolean);
+    const images = imageList.length > 0 ? imageList : auction?.images?.length ? auction.images : [PLACEHOLDER_IMAGE];
+
+    const saved: Auction = {
+      id: auction?.id ?? Date.now(),
+      title: formData.title.trim(),
+      description: formData.description.trim(),
+      category: formData.category as Auction['category'],
+      status: auction?.status ?? 'upcoming',
+      startPrice: formData.startPrice,
+      currentPrice: auction ? auction.currentPrice : null,
+      endDate,
+      gregorianStartDate: auction?.gregorianStartDate ?? new Date().toLocaleDateString('en-GB'),
+      hijriStartDate: auction?.hijriStartDate ?? '',
+      images,
+      showCountdown: auction?.showCountdown ?? true,
+      bidders: auction?.bidders ?? [],
+    };
+
+    onSave(saved);
+    toast.success(auction ? 'تم تحديث المزاد بنجاح' : 'تم إنشاء المزاد بنجاح');
+    onClose();
   };
 
   if (!isOpen) return null;
@@ -92,7 +136,7 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4" noValidate>
               {/* Title Field */}
               <div>
                 <label className="block text-xs sm:text-sm font-medium text-text-secondary dark:text-dark-text-secondary mb-1">
@@ -100,12 +144,17 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                 </label>
                 <input
                   type="text"
-                  required
                   value={formData.title}
-                  onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, title: e.target.value }));
+                    setFieldErrors(prev => ({ ...prev, title: undefined }));
+                  }}
                   placeholder="أدخل عنوان المزاد"
-                  className="mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base"
+                  className={`mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base ${inputErrorClass(!!fieldErrors.title)}`}
+                  aria-invalid={!!fieldErrors.title}
+                  aria-describedby={fieldErrors.title ? 'auction-title-error' : undefined}
                 />
+                <FieldError id="auction-title-error" message={fieldErrors.title} />
               </div>
 
               {/* Description Field */}
@@ -114,13 +163,18 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                   الوصف
                 </label>
                 <textarea
-                  required
                   value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(e) => {
+                    setFormData(prev => ({ ...prev, description: e.target.value }));
+                    setFieldErrors(prev => ({ ...prev, description: undefined }));
+                  }}
                   rows={3}
                   placeholder="أدخل وصف المزاد"
-                  className="mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base resize-none"
+                  className={`mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base resize-none ${inputErrorClass(!!fieldErrors.description)}`}
+                  aria-invalid={!!fieldErrors.description}
+                  aria-describedby={fieldErrors.description ? 'auction-desc-error' : undefined}
                 />
+                <FieldError id="auction-desc-error" message={fieldErrors.description} />
               </div>
 
               {/* Category and Start Price Grid */}
@@ -137,6 +191,7 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                       { value: 'cars', label: 'سيارات' },
                       { value: 'jewelry', label: 'مجوهرات' },
                       { value: 'art', label: 'فنون' },
+                      { value: 'other', label: 'أخرى' },
                     ]}
                     className="mt-1 block w-full"
                   />
@@ -148,13 +203,18 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                   </label>
                   <input
                     type="number"
-                    required
                     min="0"
                     value={formData.startPrice}
-                    onChange={(e) => setFormData(prev => ({ ...prev, startPrice: parseInt(e.target.value) || 0 }))}
+                    onChange={(e) => {
+                      setFormData(prev => ({ ...prev, startPrice: parseInt(e.target.value, 10) || 0 }));
+                      setFieldErrors(prev => ({ ...prev, startPrice: undefined }));
+                    }}
                     placeholder="0"
-                    className="mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base"
+                    className={`mt-1 py-2 sm:py-[5px] pr-2 sm:pr-[10px] block w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base ${inputErrorClass(!!fieldErrors.startPrice)}`}
+                    aria-invalid={!!fieldErrors.startPrice}
+                    aria-describedby={fieldErrors.startPrice ? 'auction-price-error' : undefined}
                   />
+                  <FieldError id="auction-price-error" message={fieldErrors.startPrice} />
                 </div>
               </div>
 
@@ -185,11 +245,17 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                     <input 
                       type="number" 
                       min="1"
-                      value={settings.defaultAuctionDuration} 
-                      onChange={(e) => handleInputChange('defaultAuctionDuration', parseInt(e.target.value) || 1)}
+                      value={formData.duration} 
+                      onChange={(e) => {
+                        setFormData(prev => ({ ...prev, duration: parseInt(e.target.value, 10) || 1 }));
+                        setFieldErrors(prev => ({ ...prev, duration: undefined }));
+                      }}
                       placeholder="7"
-                      className="py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base" 
+                      className={`py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base ${inputErrorClass(!!fieldErrors.duration)}`}
+                      aria-invalid={!!fieldErrors.duration}
+                      aria-describedby={fieldErrors.duration ? 'auction-duration-error' : undefined}
                     />
+                    <FieldError id="auction-duration-error" message={fieldErrors.duration} />
                   </div>
                   
                   <div>
@@ -199,11 +265,17 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                     <input 
                       type="number" 
                       min="1"
-                      value={settings.minimumBidIncrement} 
-                      onChange={(e) => handleInputChange('minimumBidIncrement', parseInt(e.target.value) || 1)}
+                      value={formData.minimumBidIncrement} 
+                      onChange={(e) => {
+                        setFormData(prev => ({ ...prev, minimumBidIncrement: parseInt(e.target.value, 10) || 1 }));
+                        setFieldErrors(prev => ({ ...prev, minimumBidIncrement: undefined }));
+                      }}
                       placeholder="10"
-                      className="py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base" 
+                      className={`py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base ${inputErrorClass(!!fieldErrors.minimumBidIncrement)}`}
+                      aria-invalid={!!fieldErrors.minimumBidIncrement}
+                      aria-describedby={fieldErrors.minimumBidIncrement ? 'auction-min-bid-error' : undefined}
                     />
+                    <FieldError id="auction-min-bid-error" message={fieldErrors.minimumBidIncrement} />
                   </div>
                   
                   <div className="sm:col-span-2 lg:col-span-1">
@@ -214,11 +286,17 @@ const AuctionModal: React.FC<AuctionModalProps> = ({ isOpen, onClose, auction })
                       type="number" 
                       min="0" 
                       max="100"
-                      value={settings.commissionRate} 
-                      onChange={(e) => handleInputChange('commissionRate', parseInt(e.target.value) || 0)}
+                      value={formData.commissionRate} 
+                      onChange={(e) => {
+                        setFormData(prev => ({ ...prev, commissionRate: parseInt(e.target.value, 10) || 0 }));
+                        setFieldErrors(prev => ({ ...prev, commissionRate: undefined }));
+                      }}
                       placeholder="5"
-                      className="py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base" 
+                      className={`py-2 sm:py-[5px] pr-2 sm:pr-[10px] w-full border border-secondary/50 dark:border-dark-secondary/50 rounded-md bg-background dark:bg-dark-background text-text dark:text-dark-text placeholder:text-text-secondary placeholder:dark:text-dark-text-secondary dark:placeholder:text-dark-text-secondary focus:ring-primary focus:border-primary text-sm sm:text-base ${inputErrorClass(!!fieldErrors.commissionRate)}`}
+                      aria-invalid={!!fieldErrors.commissionRate}
+                      aria-describedby={fieldErrors.commissionRate ? 'auction-commission-error' : undefined}
                     />
+                    <FieldError id="auction-commission-error" message={fieldErrors.commissionRate} />
                   </div>
                 </div>
               </div>

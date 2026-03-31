@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Eye, Package, Truck, CheckCircle, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CustomSelect from '../components/ui/CustomSelect';
@@ -106,6 +106,14 @@ const Orders: React.FC = () => {
   const [compact, setCompact] = useState(false);
   const [sort, setSort] = useState<{ key: 'orderNumber' | 'totalAmount' | 'status' | 'paymentStatus' | 'orderDate' | null; dir: 'asc' | 'desc' } | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    setSelectedOrder(prev => {
+      if (!prev) return null;
+      const fresh = orders.find(o => o.id === prev.id);
+      return fresh ?? prev;
+    });
+  }, [orders]);
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
